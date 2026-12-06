@@ -1,103 +1,70 @@
-# Company Z Employee Management System
+# Example Employee Management System
 
-CSc3350 Software Development, Fall 2026. Team 11.
+Team 11’s Java Swing app for employee self-service, HR administration, and payroll reporting. The app stores its data in MySQL.
 
-Team: Jamyia Boone, Joseph Hodges, Zarek Johnson, Benz Josue, Amal Pushp
+[Final Software Design Document](project_file/Example_Employee_Management_System_SDD_Team11_Styled.pdf)
 
-## What is this?
+## Run the app
 
-This is our class project for CSc3350. Company Z has around 75 employees and wants to grow to about 225 in the next two years. Right now one HR person handles everything in DBeaver using the MySQL root account, and everyone else just gets a PDF of their pay stub and a W-2 once a year. Not great.
+### 1. Get the tools
 
-So we're building a Java app that sits on top of a MySQL database. There are two kinds of users, HR Admin and General Employee, and each one only gets to see and do what they're supposed to.
+- **JDK 21 or later.** Run `java -version` to check your Java version.
+- **VS Code with Java support** to launch the app.
+- **MySQL Server** running locally and **DBeaver** to run the setup scripts.
+- **MySQL Connector/J**. Unzip the download and locate the driver file ending in `.jar`.
 
-## What it does
+### 2. Set up MySQL
 
-HR Admin can:
-- Log in and have full access to the employee data
-- Search for someone by name, DOB, SSN or empID, then edit their info
-- Add a new employee (MySQL makes the empID for us)
-- Delete an employee, but it asks "are you sure?" first
-- Give raises by a percentage to everyone under a salary limit
-- Run reports: total monthly pay by job title, total monthly pay by division, and all employees grouped by job title
+In DBeaver, connect to your local MySQL server as a MySQL administrator and run each file as a full SQL script, in this order. Use a fresh `EMS` database for the demo setup.
 
-General Employee can:
-- Log in and see their own pay and personal info
-- Search and view info (read-only, no editing)
-- See their pay statement history, newest first
+1. [`01_schema.sql`](database/01_schema.sql) creates the `EMS` database and tables.
+2. [`02_demo_data.sql`](database/02_demo_data.sql) adds the demo employees, accounts, and payroll records. Run it once per fresh database.
+3. [`03_app_user_grants.sql`](database/03_app_user_grants.sql) creates the `ems_app` MySQL account and grants app access. Replace the example password in your local script before running it and keep that password out of Git. If `ems_app` already exists, use its current password.
 
-Everybody can:
-- See new hires in a date range
+### 3. Point VS Code to Connector/J
 
-## What we used
+1. In VS Code, open the **project folder** with `src`, `assets`, and `database` inside it.
+2. In [`.vscode/launch.json`](.vscode/launch.json#L12), find **UPDATE HERE**. On **line 13**, replace the quoted path under `classPaths` with the full path to your Connector/J JAR. Keep the quotes and use forward slashes.
 
-- Java (console or Swing, we're still deciding)
-- MySQL, either on our own computers or on Aiven.io
-- JDBC with the MySQL Connector/J driver
-- No frameworks. The professor said no micro-frameworks, HTML, JavaScript, Node.js, React or Spring Boot, so it's all plain Java.
+   - macOS example — `"/Users/your-name/Downloads/mysql-connector-j-9.1.0.jar"`
+   - Windows example — `"C:/Users/your-name/Downloads/mysql-connector-j-9.1.0.jar"`
 
-## How the code is organized
+### 4. Launch and sign in
 
-```
-src/
-  model/     Employee, Address, City, State, Demographics, Division,
-             JobTitle, PayrollRecord, UserAccount, Role
-  dao/       DBConnection, EmployeeDAO, PayrollDAO, UserAccountDAO
-  service/   AuthService, EmployeeService, SalaryService, ReportService
-  ui/        LoginScreen, HRAdminScreen, EmployeeScreen
-sql/         schema and test data scripts
-docs/        our SDD (design document)
-```
+1. Open **Run and Debug**, choose **EMS Sign In**, and start it. This runs [`SignInWindow.java`](src/ems/ui/SignInWindow.java), the app’s entry point.
+2. At the **VS Code prompt**, enter your local MySQL password for `ems_app`.
+3. In the **app sign-in window**, use one of these seeded demo logins:
 
-The names come from the class diagrams in our SDD, so if you change a name in the code, update the diagram too.
+   | Role | Username | Demo password |
+   | --- | --- | --- |
+   | HR administrator | `demo_hr` | `admin` |
+   | General employee | `demo_employee` | `employee` |
 
-## Setting up the database
+All seeded general employee accounts use the password `employee`, and all seeded HR administrator accounts use `admin`. Employees who activate a new account choose their own password.
 
-Tables: employees, addresses, cities, states, demographics, division, employee_division, job_titles, employee_job_titles, payroll, and userAccounts (for logging in).
+The default connection is **`localhost:3306/EMS`**. If your server uses another port or database name, set `EMS_DB_URL` in the launch configuration. If you rename the database, use that name consistently in the SQL scripts and JDBC URL.
 
-1. Make a new database in MySQL.
-2. Run the schema script in `sql/` to create the tables.
-3. Run the seed data script to load some fake employees, pay records and user accounts.
-4. Make a MySQL user just for the app with SELECT, INSERT, UPDATE and DELETE on this database. Don't use root!
+## Try a workflow
 
-## Config
+- **General employee:** Open My Profile with employee ID **2**, then try My Pay History, New Hires, or Employee Directory.
+- **HR administrator:** Use Find Employees, Add Employee, Salary Increase, or HR Reports.
+- **New account activation:** HR adds an employee and gives them the generated employee ID and one-time activation code. From the sign-in screen, the employee selects **Activate Account** and enters both values to create a username and password. HR can reissue a code through **Find Employees → Issue Activation Code**. Codes expire after seven days or when used.
 
-Make a file called `config.properties` next to the program. Don't commit it, since it has the password in it.
+## If the app doesn’t start
 
-```
-db.url=jdbc:mysql://localhost:3306/YOUR_DATABASE_NAME
-db.user=YOUR_APP_USER
-db.password=YOUR_PASSWORD
-```
+| What to check | What to do |
+| --- | --- |
+| VS Code flags `getFirst()` or `getLast()` | Select a **JDK 21 or later** for the project. |
+| JDBC driver or “No suitable driver” error | Check that the quoted path in `launch.json` points to the downloaded Connector/J `.jar` file. |
+| Connection refused or unknown database | Check that MySQL is running and that DBeaver can connect to `localhost:3306` and see `EMS`. |
+| MySQL access denied | Use the **`ems_app` MySQL password** at the VS Code prompt and verify that the grants script ran. |
 
-If you're using Aiven, put the host, port and login from your Aiven page into those same three lines.
+## Project folders
 
-## Running it
-
-You need JDK 17 or newer, MySQL (or an Aiven MySQL service), and the MySQL Connector/J jar.
-
-Compile and run it like this. Change the paths and the main class name to match what we actually end up with:
-
-```
-javac -cp lib/mysql-connector-j.jar -d out $(find src -name "*.java")
-java -cp out:lib/mysql-connector-j.jar Main
-```
-
-On Windows, use `;` instead of `:` in the classpath.
-
-When it starts, log in with one of the test accounts. HR Admin accounts get the admin menu and General Employee accounts get the employee menu.
-
-## Testing
-
-Our SDD has test cases for each programming task: updating an employee, deleting with confirmation, the salary raise, adding an employee, and pay history. Reset the test data before each test, and check the database afterward, not just what the screen says.
-
-## Rules we're following
-
-- Adding, updating, deleting and the salary raise all use a JDBC transaction. If something fails halfway, everything gets rolled back so we don't end up with half an employee.
-- Every SQL query uses prepared statements (no putting user input straight into the query).
-- Passwords are stored as hashes, never plain text.
-- A General Employee can only see their own stuff.
-- Giving raises doesn't change old pay statements.
-
-## Docs
-
-Everything about the design is in the SDD: the database schema, class diagrams, programming tasks, test cases and sequence diagrams.This is a repo for all of our software dev project work, including all of the sequence diagrams, java files, and sql files.
+| Folder | Contents |
+| --- | --- |
+| [`src/`](src) | Java source organized by UI, authentication, employee management, payroll, and database access |
+| [`database/`](database) | Three SQL setup scripts |
+| [`assets/`](assets) | Example logos used by the app |
+| [`.vscode/`](.vscode) | VS Code launch configuration |
+| [`project_file/`](project_file) | Final SDD, diagrams, assignment brief, and milestone document |

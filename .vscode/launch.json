@@ -1,0 +1,29 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "request": "launch",
+            "name": "EMS Sign In",
+            "mainClass": "ems.ui.SignInWindow",
+            "cwd": "${workspaceFolder}",
+            "classPaths": [
+                "$Auto",
+                // UPDATE HERE: Replace the next line with the full path to your MySQL Connector/J .jar file.
+                "${userHome}/Downloads/Lab8_project/lib/mysql-connector-j-9.1.0.jar"
+            ],
+            "env": {
+                "EMS_DB_USER": "ems_app",
+                "EMS_DB_PASSWORD": "${input:emsDbPassword}"
+            }
+        }
+    ],
+    "inputs": [
+        {
+            "id": "emsDbPassword",
+            "type": "promptString",
+            "description": "MySQL password for ems_app",
+            "password": true
+        }
+    ]
+}
